@@ -1,0 +1,13 @@
+services:
+  pos-pipeline:
+    build: .
+    container_name: pos-pipeline-main
+    volumes:
+      - ./data:/app/data
+      - ./delta_tables:/app/delta_tables
+      - ./src:/app/src
+      - ./config:/app/config
+    environment:
+      - PYTHONPATH=/app
+    working_dir: /app
+    command: python src/main.py --config-path config/config-local.yaml

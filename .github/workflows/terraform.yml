@@ -1,0 +1,86 @@
+---
+name: "Terraform"
+on:
+    pull_request:
+        branches:
+            - main
+    push:
+        branches:
+            - main
+jobs:
+    terraform:
+        name: "Terraform"
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pull-requests: write
+            issues: write
+        env:
+            ARM_CLIENT_ID: ${{ secrets.TERRAFORM_CLIENT_ID }}
+            ARM_CLIENT_SECRET: ${{ secrets.TERRAFORM_CLIENT_SECRET }}
+            ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+            ARM_TENANT_ID: ${{ secrets.TERRAFORM_TENANT_ID }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v3
+
+            - name: Setup Terraform
+              uses: hashicorp/setup-terraform@v2
+              with:
+                  terraform_wrapper: false
+
+            - name: Terraform Format
+              id: fmt
+              run: terraform fmt -check -recursive
+              working-directory: ./infra/terraform
+
+            - name: Terraform Init
+              id: init
+              run: terraform init
+              working-directory: ./infra/terraform
+
+            - name: Terraform Plan
+              id: plan
+              run: |
+                  out="$(terraform plan -no-color)"
+                  delimiter="$(openssl rand -hex 8)"
+                  echo "PLAN<<${delimiter}" >> ${GITHUB_OUTPUT}
+                  echo "$out" >> ${GITHUB_OUTPUT}
+                  echo "${delimiter}" >> ${GITHUB_OUTPUT}
+              continue-on-error: true
+              working-directory: ./infra/terraform
+
+            - name: PR Comment
+              if: github.event_name == 'pull_request'
+              env:
+                  PLAN: "terraform\n${{ steps.plan.outputs.PLAN }}\n"
+              uses: actions/github-script@v6
+              with:
+                  github-token: ${{ secrets.GITHUB_TOKEN }}
+                  script: |
+                      const output = `#### Terraform Format and Style 🖌\`${{ steps.fmt.outcome }}\`
+                      #### Terraform Initialization ⚙️\`${{ steps.init.outcome }}\`
+                      #### Terraform Plan 📖\`${{ steps.plan.outcome }}\`
+
+                      <details><summary>Show Plan</summary>
+
+                      \`\`\`${process.env.PLAN}\`\`\`
+
+                      </details>
+
+                      *Pusher: @${{ github.actor }}, Action: \`${{ github.event_name }}\`*`;
+                      github.rest.issues.createComment({
+                          issue_number: context.issue.number,
+                          owner: context.repo.owner,
+                          repo: context.repo.repo,
+                          body: output
+                      })
+
+            - name: Terraform Plan Status
+              if: steps.plan.outcome == 'failure'
+              run: exit 1
+
+            - name: Terraform Apply
+              if: github.event_name != 'pull_request'
+              run: terraform destroy -auto-approve
+              working-directory: ./infra/terraform

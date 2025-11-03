@@ -1,0 +1,28 @@
+# Configuration for POS Data Pipeline
+environment: "local"  # Change to "databricks" for production
+
+data_path:
+  local: "./data/assignment_data.json"
+  databricks: "abfss://pos-data@gallposdatastorage.dfs.core.windows.net/assignment_data.json"
+
+bronze:
+  transactions: "./delta_tables/bronze/transactions"  # Local path for Docker
+  transactions_databricks: "abfss://pos-data@gallposdatastorage.dfs.core.windows.net/delta/bronze/transactions"
+
+silver:
+  data: "./delta_tables/silver/data"  # Local path for Docker
+  data_databricks: "abfss://pos-data@gallposdatastorage.dfs.core.windows.net/delta/silver/data"
+
+gold:
+  data: "./delta_tables/gold/data"  # Local path for Docker
+  data_databricks: "abfss://pos-data@gallposdatastorage.dfs.core.windows.net/delta/gold/data"
+
+# Databricks specific configurations
+databricks:
+  cluster_id: "{{ cluster_id }}"
+  workspace_url: "{{ workspace_url }}"
+
+# Logging configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

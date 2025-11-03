@@ -1,0 +1,32 @@
+# Cloud Deployment Strategy
+
+## Azure Architecture
+
+![Azure Architecture](https://via.placeholder.com/800x400?text=Azure+Architecture+Diagram)
+
+## Components
+
+1. **Azure Data Lake Storage Gen2**
+   - Bronze, Silver, and Gold containers
+   - Raw data ingestion zone
+   - Processed data storage
+
+2. **Azure Databricks**
+   - Data processing with Delta Lake
+   - Job orchestration and scheduling
+   - Notebook-based development
+
+3. **Azure Key Vault**
+   - Secure secrets management
+   - Connection strings and credentials
+
+4. **Azure DevOps / GitHub Actions**
+   - CI/CD pipeline
+   - Automated testing and deployment
+
+## Deployment Process
+
+1. Infrastructure provisioning with Terraform
+2. Data pipeline deployment to Databricks
+3. Scheduled job creation
+4. Monitoring and alerting setup
